@@ -5,7 +5,9 @@ Imports torch first, then stubs streamlit, then tests all modules.
 import sys
 sys.path.insert(0, 'd:/pr/NeuroVision_AI')
 
-# ── Step 1: Pre-import PyTorch BEFORE stubbing anything ──────
+from pathlib import Path
+PROJECT_ROOT = Path(__file__).parent
+
 import torch
 import torchvision
 import numpy as np
@@ -97,17 +99,21 @@ with torch.no_grad():
 assert out.shape == (1, 4), f'Got {out.shape}'
 print(f'[PASS] EfficientNet-B0 output shape: {tuple(out.shape)}')
 
-# ── 3. Classifier — no-weights state ────────────────────────
-clf = BrainTumorClassifier()
-assert clf.is_trained() == False
-print('[PASS] classifier.is_trained() == False (no .pth file)')
+# ── 3. Classifier — real weights and no-weights states ────────
+clf_untrained = BrainTumorClassifier(weights_path=PROJECT_ROOT / "models" / "nonexistent.pth")
+assert clf_untrained.is_trained() == False
+print('[PASS] clf_untrained.is_trained() == False for missing weights')
 
 try:
-    clf.predict(torch.randn(1,3,224,224))
+    clf_untrained.predict(torch.randn(1,3,224,224))
     print('[FAIL] Expected RuntimeError'); all_ok = False
 except RuntimeError as e:
     assert 'not trained' in str(e).lower()
-    print('[PASS] predict() raises RuntimeError — no fake prediction')
+    print('[PASS] predict() raises RuntimeError when weights missing — no fake prediction')
+
+clf_real = BrainTumorClassifier()
+assert clf_real.is_trained() == True
+print(f'[PASS] Real classifier.is_trained() == True ({clf_real.weights_path.name})')
 
 # ── 4. Probabilities sum to 1 (with random weights) ──────────
 import tempfile, os
@@ -220,8 +226,8 @@ from src.utils import (
 
 cs = classifier_model_status()
 ss = segmenter_model_status()
-assert cs['exists'] == False and ss['exists'] == False
-print('[PASS] Both models correctly reported as missing')
+assert cs['exists'] == True and ss['exists'] == False
+print('[PASS] Status correctly reported: classifier=trained, segmenter=not trained')
 
 for cls in ['Glioma','Meningioma','Pituitary Tumor','Healthy Brain']:
     assert get_class_emoji(cls) in ['🔴','🟠','🟣','🟢']
@@ -290,9 +296,11 @@ for page_file in sorted(pages_dir.glob('*.py')):
     src_text = page_file.read_text(encoding='utf-8')
     try:
         ast.parse(src_text)
-        print(f'[PASS] {page_file.name}: valid Python syntax')
+        safe_name = page_file.name.encode('ascii', 'replace').decode('ascii')
+        print(f'[PASS] {safe_name}: valid Python syntax')
     except SyntaxError as e:
-        print(f'[FAIL] {page_file.name}: SyntaxError at line {e.lineno}: {e.msg}')
+        safe_name = page_file.name.encode('ascii', 'replace').decode('ascii')
+        print(f'[FAIL] {safe_name}: SyntaxError at line {e.lineno}: {e.msg}')
         all_ok = False
 
 # Also check src modules

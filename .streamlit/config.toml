@@ -1,0 +1,33 @@
+# NeuroVision AI — Streamlit Server Configuration
+# Security hardened per security audit 2026-11-12
+
+[browser]
+# Disable telemetry — no usage data sent to Streamlit servers
+gatherUsageStats = false
+
+[server]
+# Run in headless mode (no browser auto-open)
+headless = true
+# Restrict uploads to 10 MB maximum
+maxUploadSize = 10
+# Restrict message payloads to 200 MB
+maxMessageSize = 200
+# Enable XSRF protection
+enableXsrfProtection = true
+# Disable CORS to prevent cross-origin abuse (set to false = strict)
+enableCORS = false
+
+[client]
+# Show shorter error messages — avoids leaking internal tracebacks
+showErrorDetails = false
+# Disable toolbar in deployed environments
+toolbarMode = "minimal"
+
+[runner]
+# Raise exceptions inside coroutines rather than silently swallowing them
+fastReruns = false
+
+[logger]
+# Production-appropriate log level (suppress debug noise)
+level = "warning"
+messageFormat = "%(asctime)s %(levelname)s %(message)s"

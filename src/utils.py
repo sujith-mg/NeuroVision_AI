@@ -28,7 +28,7 @@ def classifier_weights_path() -> Path:
 
 
 def segmenter_weights_path() -> Path:
-    return get_models_dir() / "segmenter_unet.pth"
+    return get_models_dir() / "segmenter_unet_10epoch_best.pth"
 
 
 # ─────────────────────────────────────────────
@@ -91,20 +91,16 @@ def format_confidence(value: float) -> str:
 
 
 def get_class_emoji(class_name: str) -> str:
-    mapping = {
-        "Glioma":          "🔴",
-        "Meningioma":      "🟠",
-        "Pituitary Tumor": "🟣",
-        "Healthy Brain":   "🟢",
-    }
-    return mapping.get(class_name, "⚪")
+    """Return empty string for clean non-emoji scientific UI."""
+    return ""
 
 
 def get_class_color(class_name: str) -> str:
+    """Return the muted class-specific colour for charts and result badges."""
     mapping = {
-        "Glioma":          "#EF4444",
-        "Meningioma":      "#F97316",
-        "Pituitary Tumor": "#A855F7",
-        "Healthy Brain":   "#22C55E",
+        "Glioma":          "#E05A4F",
+        "Meningioma":      "#D4943A",
+        "Pituitary Tumor": "#9B6FC2",
+        "Healthy Brain":   "#5EAD6B",
     }
-    return mapping.get(class_name, "#94A3B8")
+    return mapping.get(class_name, "#8A8F8C")

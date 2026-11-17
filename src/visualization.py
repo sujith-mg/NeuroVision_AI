@@ -18,13 +18,13 @@ from PIL import Image
 
 
 # ─────────────────────────────────────────────
-# Class colour palette
+# Class colour palette (Apple System Dark Colors)
 # ─────────────────────────────────────────────
 CLASS_COLORS = {
-    "Glioma":          "#EF4444",   # red
-    "Meningioma":      "#F97316",   # orange
-    "Pituitary Tumor": "#A855F7",   # purple
-    "Healthy Brain":   "#22C55E",   # green
+    "Glioma":          "#E05A4F",
+    "Meningioma":      "#D4943A",
+    "Pituitary Tumor": "#9B6FC2",
+    "Healthy Brain":   "#5EAD6B",
 }
 
 ALL_CLASSES = ["Glioma", "Meningioma", "Pituitary Tumor", "Healthy Brain"]
@@ -35,7 +35,7 @@ ALL_CLASSES = ["Glioma", "Meningioma", "Pituitary Tumor", "Healthy Brain"]
 # ─────────────────────────────────────────────
 def make_probability_chart(probabilities: dict[str, float]) -> go.Figure:
     """
-    Create a horizontal bar chart showing class probabilities.
+    Create a horizontal bar chart showing class probabilities with Apple HIG aesthetics.
 
     Args:
         probabilities: {class_name: probability (0-1)}
@@ -57,10 +57,11 @@ def make_probability_chart(probabilities: dict[str, float]) -> go.Figure:
         marker=dict(
             color=colors,
             line=dict(width=0),
+            opacity=0.92,
         ),
         text=[f"{p:.1f}%" for p in pct],
         textposition="outside",
-        textfont=dict(color="white", size=13),
+        textfont=dict(color="#F0F1EB", size=13, family="'IBM Plex Mono', monospace"),
         hovertemplate="%{y}: %{x:.2f}%<extra></extra>",
         cliponaxis=False,
     ))
@@ -68,16 +69,16 @@ def make_probability_chart(probabilities: dict[str, float]) -> go.Figure:
     fig.update_layout(
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="white", family="Inter, sans-serif"),
+        font=dict(color="#F0F1EB", family="'Inter', sans-serif"),
         xaxis=dict(
-            title="Probability (%)",
+            title=dict(text="Probability (%)", font=dict(size=12, color="#8A8F8C")),
             range=[0, 115],
-            gridcolor="rgba(255,255,255,0.1)",
+            gridcolor="rgba(52,59,53,0.6)",
             showline=False,
-            tickfont=dict(color="rgba(255,255,255,0.7)"),
+            tickfont=dict(color="#8A8F8C", size=11, family="'IBM Plex Mono', monospace"),
         ),
         yaxis=dict(
-            tickfont=dict(color="white", size=13),
+            tickfont=dict(color="#F0F1EB", size=13, family="'Inter', sans-serif"),
             showgrid=False,
         ),
         margin=dict(l=10, r=60, t=20, b=40),

@@ -12,7 +12,9 @@
 grad-cam>=1.5.7
 
 # ── Image Processing ────────────────────────────────────────
-Pillow>=12.0.0
+# Pillow>=13.0.0 required: 12.x has 36 known CVEs (image parsing/memory bugs)
+# See security audit 2026-11-12, SEC-01
+Pillow>=13.0.0
 opencv-python-headless>=5.0.0
 scipy>=1.11.0
 numpy>=2.0.0

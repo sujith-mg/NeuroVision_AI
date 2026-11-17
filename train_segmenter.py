@@ -56,24 +56,46 @@ VAL_SPLIT          = 0.2
 class SegmentationDataset(Dataset):
     SUPPORTED_EXTS = {".jpg", ".jpeg", ".png", ".bmp"}
 
-    def __init__(self, images_dir: Path, masks_dir: Path, augment: bool = False):
+    def __init__(
+        self,
+        images_dir: Path,
+        masks_dir: Path,
+        split: Optional[str] = None,  # "train", "test", or None (all)
+        augment: bool = False,
+    ):
         self.images_dir = images_dir
         self.masks_dir  = masks_dir
+        self.split      = split
         self.augment    = augment
 
-        # Find all image files
-        self.image_paths = sorted([
+        # Find all candidate image files
+        all_images = sorted([
             p for p in images_dir.iterdir()
             if p.suffix.lower() in self.SUPPORTED_EXTS
         ])
 
-        if len(self.image_paths) == 0:
+        if len(all_images) == 0:
             raise FileNotFoundError(f"No images found in {images_dir}")
+
+        # Filter by split if requested
+        if split == "train":
+            self.image_paths = [p for p in all_images if "_train_" in p.name.lower()]
+            if not self.image_paths:
+                # Fallback if filenames do not contain _train_
+                self.image_paths = all_images
+        elif split == "test":
+            self.image_paths = [p for p in all_images if "_test_" in p.name.lower()]
+            if not self.image_paths:
+                self.image_paths = []
+        else:
+            self.image_paths = all_images
+
+        if len(self.image_paths) == 0:
+            raise FileNotFoundError(f"No images found matching split={split} in {images_dir}")
 
         # Match masks
         self.mask_paths = []
         for img_path in self.image_paths:
-            # Try same name with .png, .jpg
             for ext in [".png", ".jpg", ".jpeg"]:
                 mask_path = masks_dir / (img_path.stem + ext)
                 if mask_path.exists():
@@ -84,7 +106,7 @@ class SegmentationDataset(Dataset):
                     f"No matching mask found for {img_path.name} in {masks_dir}"
                 )
 
-        print(f"  Found {len(self.image_paths)} image-mask pairs")
+        print(f"  [{split or 'all'}] Found {len(self.image_paths)} image-mask pairs")
 
     def __len__(self):
         return len(self.image_paths)
@@ -102,19 +124,20 @@ class SegmentationDataset(Dataset):
             mask_np = np.array(Image.open(self.mask_paths[idx]).convert("L"))
         mask_np = cv2.resize(mask_np, IMAGE_SIZE)
 
-        # Augmentation
-        if self.augment and np.random.rand() > 0.5:
-            img_np  = cv2.flip(img_np,  1)
-            mask_np = cv2.flip(mask_np, 1)
-        if self.augment and np.random.rand() > 0.5:
-            angle = np.random.uniform(-15, 15)
-            M = cv2.getRotationMatrix2D((128, 128), angle, 1.0)
-            img_np  = cv2.warpAffine(img_np,  M, IMAGE_SIZE)
-            mask_np = cv2.warpAffine(mask_np, M, IMAGE_SIZE)
+        # Augmentation (only if self.augment is True)
+        if self.augment:
+            if np.random.rand() > 0.5:
+                img_np  = cv2.flip(img_np, 1)
+                mask_np = cv2.flip(mask_np, 1)
+            if np.random.rand() > 0.5:
+                angle = np.random.uniform(-15, 15)
+                M = cv2.getRotationMatrix2D((128, 128), angle, 1.0)
+                img_np  = cv2.warpAffine(img_np, M, IMAGE_SIZE)
+                mask_np = cv2.warpAffine(mask_np, M, IMAGE_SIZE)
 
         # Normalize
-        img_tensor  = torch.from_numpy(img_np.astype(np.float32) / 255.0).unsqueeze(0)  # [1,256,256]
-        mask_tensor = torch.from_numpy((mask_np > 127).astype(np.float32)).unsqueeze(0)  # [1,256,256]
+        img_tensor  = torch.from_numpy(img_np.astype(np.float32) / 255.0).unsqueeze(0)   # [1,256,256]
+        mask_tensor = torch.from_numpy((mask_np > 127).astype(np.float32)).unsqueeze(0)   # [1,256,256]
 
         return img_tensor, mask_tensor
 
@@ -242,19 +265,41 @@ def train(args):
     masks_dir  = DATASET_DIR / "masks"
 
     if not images_dir.exists() or not masks_dir.exists():
-        print(f"\n❌ Dataset not found at {DATASET_DIR}")
+        print(f"\n[ERROR] Dataset not found at {DATASET_DIR}")
         print("   Create: segmentation_dataset/images/ and segmentation_dataset/masks/")
         sys.exit(1)
 
-    print("\n📁 Loading segmentation dataset...")
-    full_dataset = SegmentationDataset(images_dir, masks_dir, augment=True)
+    print("\n[INFO] Loading segmentation dataset...")
+    # Check if BRISC train/test prefixes exist
+    train_files = list(images_dir.glob("*_train_*.*"))
+    test_files  = list(images_dir.glob("*_test_*.*"))
 
-    val_size   = max(1, int(len(full_dataset) * VAL_SPLIT))
-    train_size = len(full_dataset) - val_size
-    train_ds, val_ds = random_split(full_dataset, [train_size, val_size])
+    if train_files and test_files:
+        print("  [BRISC Benchmark Mode] Separate train & test partitions detected.")
+        train_ds = SegmentationDataset(images_dir, masks_dir, split="train", augment=True)
+        val_ds   = SegmentationDataset(images_dir, masks_dir, split="test", augment=False)
+        train_size = len(train_ds)
+        val_size   = len(val_ds)
+    else:
+        # Generic dataset without BRISC prefixes: deterministic split with separate instances
+        full_dataset = SegmentationDataset(images_dir, masks_dir, split=None, augment=False)
+        total = len(full_dataset)
+        val_size = max(1, int(total * VAL_SPLIT))
+        train_size = total - val_size
+        indices = list(range(total))
+        np.random.seed(42)
+        np.random.shuffle(indices)
+        train_idx, val_idx = indices[:train_size], indices[train_size:]
 
-    # Disable augmentation for val
-    val_ds.dataset.augment = False
+        # Create two distinct dataset objects to keep augmentations decoupled
+        train_ds = torch.utils.data.Subset(
+            SegmentationDataset(images_dir, masks_dir, split=None, augment=True),
+            train_idx
+        )
+        val_ds = torch.utils.data.Subset(
+            SegmentationDataset(images_dir, masks_dir, split=None, augment=False),
+            val_idx
+        )
 
     print(f"  Training samples:   {train_size}")
     print(f"  Validation samples: {val_size}")
@@ -267,7 +312,7 @@ def train(args):
     scheduler = optim.lr_scheduler.ReduceLROnPlateau(optimizer, "min", patience=5, factor=0.5)
 
     best_dice = 0.0
-    print(f"\n🏋️ Training U-Net for {args.epochs} epochs (batch_size={args.batch_size}, lr={args.lr})")
+    print(f"\n[INFO] Training U-Net for {args.epochs} epochs (batch_size={args.batch_size}, lr={args.lr})")
     print("-"*60)
 
     for epoch in range(1, args.epochs + 1):
@@ -280,7 +325,7 @@ def train(args):
         if val_dice > best_dice:
             best_dice = val_dice
             torch.save(model.state_dict(), WEIGHTS_PATH)
-            saved_str = " ✅ (saved)"
+            saved_str = " [SAVED]"
 
         elapsed = time.time() - t0
         print(f"Epoch {epoch:3d}/{args.epochs} | "
@@ -289,10 +334,37 @@ def train(args):
               f"{saved_str} | {elapsed:.1f}s")
 
     print("\n" + "="*60)
-    print(f"  ✅ Training complete!")
+    print(f"  [OK] Training complete!")
     print(f"  Best validation Dice: {best_dice:.4f}")
     print(f"  Weights saved to: {WEIGHTS_PATH}")
     print("="*60 + "\n")
+
+
+def evaluate_only(args):
+    """Evaluate saved U-Net weights on the test partition."""
+    if not WEIGHTS_PATH.exists():
+        print(f"[ERROR] No segmenter weights found at {WEIGHTS_PATH}. Model not trained.")
+        sys.exit(1)
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    images_dir = DATASET_DIR / "images"
+    masks_dir  = DATASET_DIR / "masks"
+
+    test_ds = SegmentationDataset(images_dir, masks_dir, split="test", augment=False)
+    test_loader = DataLoader(test_ds, batch_size=args.batch_size, shuffle=False, num_workers=0)
+
+    model = UNet(in_channels=1, out_channels=1)
+    state = torch.load(WEIGHTS_PATH, map_location=device, weights_only=True)
+    if isinstance(state, dict) and "model_state_dict" in state:
+        state = state["model_state_dict"]
+    model.load_state_dict(state)
+    model.to(device)
+
+    loss, dice, iou = eval_epoch(model, test_loader, device)
+    print(f"\n[Test Results — BRISC Test Split ({len(test_ds)} images)]")
+    print(f"   BCE Loss: {loss:.4f}")
+    print(f"   Dice:     {dice:.4f}")
+    print(f"   IoU:      {iou:.4f}")
 
 
 if __name__ == "__main__":
@@ -301,6 +373,10 @@ if __name__ == "__main__":
     parser.add_argument("--batch-size", type=int,   default=DEFAULT_BATCH_SIZE)
     parser.add_argument("--lr",         type=float, default=DEFAULT_LR)
     parser.add_argument("--dataset-dir",type=str,   default=str(DATASET_DIR))
+    parser.add_argument("--evaluate",   action="store_true", help="Evaluate saved model on test split")
     args = parser.parse_args()
     DATASET_DIR = Path(args.dataset_dir)
-    train(args)
+    if args.evaluate:
+        evaluate_only(args)
+    else:
+        train(args)

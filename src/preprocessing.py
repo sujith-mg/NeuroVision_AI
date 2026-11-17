@@ -123,7 +123,7 @@ def preprocess_mri(
 
     # ── Step 5: Segmenter tensor ─────────────
     # Grayscale, resized to 256×256, normalised to [0,1]
-    gray_np = cv2.cvtColor(enhanced_np, cv2.COLOR_RGB2GRAY)         # H×W
+    gray_np = cv2.cvtColor(display_np, cv2.COLOR_RGB2GRAY)         # H×W
     gray_resized = cv2.resize(gray_np, SEGMENTER_SIZE)               # 256×256
     seg_float = gray_resized.astype(np.float32) / 255.0
     segmenter_tensor = torch.from_numpy(seg_float).unsqueeze(0).unsqueeze(0)  # [1,1,256,256]

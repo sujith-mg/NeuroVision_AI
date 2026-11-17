@@ -23,7 +23,7 @@ import torch.nn.functional as F
 # ─────────────────────────────────────────────
 SEGMENTER_INPUT_SIZE = (256, 256)
 DEFAULT_WEIGHTS_PATH = (
-    Path(__file__).parent.parent.parent / "models" / "segmenter_unet.pth"
+    Path(__file__).parent.parent.parent / "models" / "segmenter_unet_10epoch_best.pth"
 )
 
 
