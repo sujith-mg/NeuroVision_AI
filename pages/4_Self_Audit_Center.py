@@ -1,6 +1,6 @@
 """
 pages/4_Self_Audit_Center.py
-NeuroVision AI 2.0 — Unified Self-Audit Center.
+NeuroVision AI 2.1 — Unified Self-Audit Center.
 """
 
 import html as _html
@@ -133,7 +133,7 @@ def run_audit(study, cfg, use_segmenter):
     }
 
 
-init_page("Self-Audit Center — NeuroVision AI 2.0", "", "Self-Audit Center")
+init_page("Self-Audit Center — NeuroVision AI 2.1", "", "Self-Audit Center")
 render_page_header("Self-Audit Center", "Check how far you can trust a prediction on one MRI scan.")
 
 # ── 1. Input ──────────────────────────────────────────────────
@@ -323,7 +323,13 @@ with tab_report:
             except (ReportLabUnavailableError, ValueError) as exc:
                 st.error(f"PDF export unavailable: {exc}")
         else:
-            st.info("PDF export needs `reportlab`. Install with: `pip install reportlab`.")
+            st.info(
+                "PDF export is optional and requires `reportlab`. "
+                "Install it in this environment with:\n"
+                "```powershell\n"
+                ".venv\\Scripts\\pip.exe install reportlab\n"
+                "```"
+            )
 
     with col_save:
         stamp = datetime.now(timezone.utc).strftime("%Y%m%d_%H%M%S")

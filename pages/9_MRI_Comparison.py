@@ -1,6 +1,6 @@
 """
 pages/9_MRI_Comparison.py
-NeuroVision AI 2.0 — Side-by-Side 2D MRI Comparison.
+NeuroVision AI 2.1 — Side-by-Side 2D MRI Comparison.
 """
 
 import io
@@ -32,7 +32,7 @@ from src.ui_components import (
 from src.utils import segmenter_model_status
 from src.visualization import overlay_mask_on_image
 
-init_page("MRI Comparison — NeuroVision AI 2.0", "", "MRI Comparison")
+init_page("MRI Comparison — NeuroVision AI 2.1", "", "MRI Comparison")
 
 render_page_header(
     "2D MRI Comparison",

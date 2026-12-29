@@ -1,6 +1,6 @@
 """
 pages/5_Stress_Simulator.py
-NeuroVision AI 2.0 — Controlled MRI Stress Simulator.
+NeuroVision AI 2.1 — Controlled MRI Stress Simulator.
 """
 
 import sys
@@ -37,7 +37,7 @@ from src.ui_components import (
 )
 from src.utils import classifier_model_status, segmenter_model_status
 
-init_page("Stress Simulator — NeuroVision AI 2.0", "", "Stress Simulator")
+init_page("Stress Simulator — NeuroVision AI 2.1", "", "Stress Simulator")
 
 render_page_header(
     "MRI Stress Simulator",

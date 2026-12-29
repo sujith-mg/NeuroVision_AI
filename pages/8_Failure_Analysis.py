@@ -1,6 +1,6 @@
 """
 pages/8_Failure_Analysis.py
-NeuroVision AI 2.0 — AI Failure Analysis Lab (real evaluation artifacts only).
+NeuroVision AI 2.1 — AI Failure Analysis Lab (real evaluation artifacts only).
 """
 
 import sys
@@ -30,7 +30,7 @@ from src.ui_components import (
     render_section_break,
 )
 
-init_page("Failure Analysis Lab — NeuroVision AI 2.0", "", "Failure Analysis")
+init_page("Failure Analysis Lab — NeuroVision AI 2.1", "", "Failure Analysis")
 
 render_page_header(
     "AI Failure Analysis Lab",

@@ -1,6 +1,6 @@
 """
 pages/6_Consistency_Engine.py
-NeuroVision AI 2.0 — Heuristic Cross-Task Consistency Engine.
+NeuroVision AI 2.1 — Heuristic Cross-Task Consistency Engine.
 """
 
 import sys
@@ -30,7 +30,7 @@ from src.ui_components import (
 from src.utils import classifier_model_status, segmenter_model_status
 from src.visualization import make_probability_chart, mask_to_rgb
 
-init_page("Consistency Engine — NeuroVision AI 2.0", "", "Consistency Engine")
+init_page("Consistency Engine — NeuroVision AI 2.1", "", "Consistency Engine")
 
 render_page_header(
     "Cross-Task Consistency Engine",

@@ -85,7 +85,7 @@ def run_audit(study):
             "ood": ood, "consistency": con, "decision": dec}
 
 
-init_page("Full Analysis — NeuroVision AI 2.0", "", "Full Analysis")
+init_page("Full Analysis — NeuroVision AI 2.1", "", "Full Analysis")
 
 study = render_study_uploader("full_analysis")
 if not study:
@@ -139,6 +139,6 @@ components.html(
         reasons=dec.reasons,
         ood_flags=ood.flags if ood.is_ood_flagged else (),
     ),
-    height=760,
-    scrolling=True,
+    height=880,
+    scrolling=False,
 )

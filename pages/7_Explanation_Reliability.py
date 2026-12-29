@@ -1,6 +1,6 @@
 """
 pages/7_Explanation_Reliability.py
-NeuroVision AI 2.0 — Grad-CAM Explanation Reliability Tester.
+NeuroVision AI 2.1 — Grad-CAM Explanation Reliability Tester.
 """
 
 import sys
@@ -29,7 +29,7 @@ from src.ui_components import (
 )
 from src.utils import classifier_model_status
 
-init_page("Explanation Reliability — NeuroVision AI 2.0", "", "Explanation Reliability")
+init_page("Explanation Reliability — NeuroVision AI 2.1", "", "Explanation Reliability")
 
 render_page_header(
     "Explanation Reliability Tester",
