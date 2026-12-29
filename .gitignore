@@ -40,3 +40,9 @@ Thumbs.db
 
 # Archive files (dataset zips, source zips)
 *.zip
+
+# Backup and scratch files
+*.bak
+backups/
+scratch/
+outputs/
