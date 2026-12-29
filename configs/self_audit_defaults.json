@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0-dev",
+  "abstention": {
+    "min_confidence": 0.70,
+    "review_confidence": 0.85,
+    "max_entropy_normalized": 0.65,
+    "min_margin": 0.15,
+    "max_flip_rate": 0.20,
+    "min_cam_correlation": 0.50,
+    "require_calibration_for_accept": false
+  },
+  "consistency": {
+    "min_tumor_area_pct": 0.25,
+    "unexpected_mask_area_pct": 0.50,
+    "high_conf_threshold": 0.70,
+    "low_conf_threshold": 0.55
+  },
+  "ood_experimental": {
+    "min_image_std": 8.0,
+    "max_image_std": 115.0,
+    "min_mean_intensity": 5.0,
+    "max_mean_intensity": 235.0,
+    "max_aspect_ratio": 2.5,
+    "min_saturation_clipped_pct": 0.0,
+    "max_clipped_pixel_pct": 85.0,
+    "max_feature_distance": null
+  },
+  "evaluation": {
+    "ece_num_bins": 10,
+    "selective_thresholds": [0.50, 0.60, 0.70, 0.80, 0.90, 0.95]
+  },
+  "notes": "Research defaults only. Not clinically validated thresholds. Calibration temperature must be fitted on a held-out validation split, never on the test set."
+}

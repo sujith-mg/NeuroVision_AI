@@ -91,6 +91,45 @@ class GradCAMGenerator:
 
         return heatmap_rgb, overlay
 
+    def generate_with_raw(
+        self,
+        tensor: torch.Tensor,
+        display_image_rgb: np.ndarray,
+        class_idx: Optional[int] = None,
+    ) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+        """
+        Additive V2 helper: return heatmap RGB, overlay RGB, and continuous float CAM.
+
+        Leaves ``generate()`` unchanged for v1.0 compatibility.
+
+        Returns:
+            heatmap_rgb: H×W×3 uint8 RGB heatmap (jet colormap)
+            overlay_rgb: H×W×3 uint8 RGB overlay on original image
+            raw_cam:     H×W float32 array in [0, 1] resized to display_image_rgb
+        """
+        tensor = tensor.to(self.device)
+        targets = [ClassifierOutputTarget(class_idx)] if class_idx is not None else None
+
+        with GradCAM(model=self.model, target_layers=self.target_layers) as cam:
+            grayscale_cam = cam(input_tensor=tensor, targets=targets)
+
+        grayscale_cam = grayscale_cam[0]
+        h, w = display_image_rgb.shape[:2]
+        raw_cam = cv2.resize(grayscale_cam, (w, h)).astype(np.float32)
+
+        # Guard against NaNs / infs or out-of-range values
+        raw_cam = np.nan_to_num(raw_cam, nan=0.0, posinf=1.0, neginf=0.0)
+        raw_cam = np.clip(raw_cam, 0.0, 1.0)
+
+        heatmap_uint8 = np.uint8(255 * raw_cam)
+        heatmap_color = cv2.applyColorMap(heatmap_uint8, cv2.COLORMAP_JET)
+        heatmap_rgb = cv2.cvtColor(heatmap_color, cv2.COLOR_BGR2RGB)
+
+        display_float = display_image_rgb.astype(np.float32) / 255.0
+        overlay = show_cam_on_image(display_float, raw_cam, use_rgb=True)
+
+        return heatmap_rgb, overlay, raw_cam
+
 
 def is_gradcam_available() -> bool:
     """Check if pytorch-grad-cam is importable."""

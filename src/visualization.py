@@ -61,7 +61,7 @@ def make_probability_chart(probabilities: dict[str, float]) -> go.Figure:
         ),
         text=[f"{p:.1f}%" for p in pct],
         textposition="outside",
-        textfont=dict(color="#F0F1EB", size=13, family="'IBM Plex Mono', monospace"),
+        textfont=dict(color="#172B3A", size=13, family="'IBM Plex Mono', monospace"),
         hovertemplate="%{y}: %{x:.2f}%<extra></extra>",
         cliponaxis=False,
     ))
@@ -69,16 +69,16 @@ def make_probability_chart(probabilities: dict[str, float]) -> go.Figure:
     fig.update_layout(
         plot_bgcolor="rgba(0,0,0,0)",
         paper_bgcolor="rgba(0,0,0,0)",
-        font=dict(color="#F0F1EB", family="'Inter', sans-serif"),
+        font=dict(color="#172B3A", family="'Inter', sans-serif"),
         xaxis=dict(
-            title=dict(text="Probability (%)", font=dict(size=12, color="#8A8F8C")),
+            title=dict(text="Probability (%)", font=dict(size=12, color="#64748B")),
             range=[0, 115],
-            gridcolor="rgba(52,59,53,0.6)",
+            gridcolor="#E5ECEB",
             showline=False,
-            tickfont=dict(color="#8A8F8C", size=11, family="'IBM Plex Mono', monospace"),
+            tickfont=dict(color="#64748B", size=11, family="'IBM Plex Mono', monospace"),
         ),
         yaxis=dict(
-            tickfont=dict(color="#F0F1EB", size=13, family="'Inter', sans-serif"),
+            tickfont=dict(color="#172B3A", size=13, family="'Inter', sans-serif"),
             showgrid=False,
         ),
         margin=dict(l=10, r=60, t=20, b=40),
@@ -94,7 +94,7 @@ def make_probability_chart(probabilities: dict[str, float]) -> go.Figure:
 def overlay_mask_on_image(
     original_rgb: np.ndarray,
     mask_binary: np.ndarray,
-    color: tuple[int, int, int] = (0, 255, 128),
+    color: tuple[int, int, int] = (8, 127, 140),
     alpha: float = 0.45,
 ) -> np.ndarray:
     """
@@ -135,7 +135,7 @@ def overlay_mask_on_image(
     return overlay_uint8
 
 
-def mask_to_rgb(mask_binary: np.ndarray, color: tuple[int, int, int] = (0, 255, 128)) -> np.ndarray:
+def mask_to_rgb(mask_binary: np.ndarray, color: tuple[int, int, int] = (8, 127, 140)) -> np.ndarray:
     """Convert binary mask to coloured RGB for display."""
     h, w = mask_binary.shape[:2]
     rgb = np.zeros((h, w, 3), dtype=np.uint8)

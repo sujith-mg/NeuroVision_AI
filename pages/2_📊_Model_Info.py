@@ -96,21 +96,21 @@ fig.add_trace(go.Bar(
 fig.update_layout(
     title=dict(
         text="Held-Out Test Set Accuracy per Class (400 Scans per Category)",
-        font=dict(size=14, color="rgba(255,255,255,0.9)", family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif")
+        font=dict(size=14, color="#142C3E", family="'Space Grotesk', sans-serif")
     ),
     paper_bgcolor="rgba(0,0,0,0)",
     plot_bgcolor="rgba(0,0,0,0)",
-    font=dict(color="rgba(255,255,255,0.9)", family="-apple-system, BlinkMacSystemFont, 'SF Pro Text', sans-serif"),
+    font=dict(color="#172B3A", family="'Inter', sans-serif"),
     yaxis=dict(
         range=[70, 105],
-        title=dict(text="Accuracy (%)", font=dict(size=12, color="rgba(235,235,245,0.5)")),
-        gridcolor="rgba(255,255,255,0.06)",
-        tickfont=dict(color="rgba(235,235,245,0.6)", size=11),
+        title=dict(text="Accuracy (%)", font=dict(size=12, color="#64748B")),
+        gridcolor="#E5ECEB",
+        tickfont=dict(color="#64748B", size=11),
     ),
     xaxis=dict(
-        title=dict(text="Pathological Category", font=dict(size=12, color="rgba(235,235,245,0.5)")),
-        gridcolor="rgba(255,255,255,0.06)",
-        tickfont=dict(color="rgba(255,255,255,0.9)", size=12),
+        title=dict(text="Pathological Category", font=dict(size=12, color="#64748B")),
+        gridcolor="#E5ECEB",
+        tickfont=dict(color="#172B3A", size=12),
     ),
     margin=dict(l=40, r=40, t=50, b=40),
     height=340,
