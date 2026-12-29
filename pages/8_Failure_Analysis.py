@@ -130,6 +130,47 @@ else:
         mime="text/csv",
     )
 
+    # ── False-Negative Tumor -> Healthy Brain Analysis ────────
+    fn_tumor = clf_df[(clf_df["true_class"] != "Healthy Brain") & (clf_df["pred_class"] == "Healthy Brain")]
+    st.markdown(f"**False-Negative Tumor → Healthy Brain Cases ({len(fn_tumor)} total)**")
+    if len(fn_tumor) > 0:
+        fn_counts = fn_tumor["true_class"].value_counts().reset_index()
+        fn_counts.columns = ["True Tumor Class", "Missed as Healthy"]
+        fc1, fc2 = st.columns([1, 1.5])
+        with fc1:
+            st.dataframe(fn_counts, use_container_width=True, hide_index=True)
+        with fc2:
+            st.dataframe(
+                fn_tumor[["image", "true_class", "confidence"]].sort_values("confidence", ascending=False).reset_index(drop=True),
+                use_container_width=True,
+            )
+        st.download_button(
+            "Download False-Negative Cases CSV",
+            data=fn_tumor.to_csv(index=False),
+            file_name="classifier_false_negatives.csv",
+            mime="text/csv",
+        )
+
+    from src.evaluation.classification_metrics import compute_class_sensitivity_specificity
+    sens_spec = compute_class_sensitivity_specificity(
+        clf_df["true_label"].tolist(),
+        clf_df["pred_label"].tolist(),
+        class_names=labels,
+    )
+    ss_rows = [
+        {
+            "Class": k,
+            "Sensitivity (Recall)": round(v["sensitivity"], 4),
+            "Specificity (TNR)": round(v["specificity"], 4),
+            "TP": v["tp"],
+            "FN": v["fn"],
+            "FP": v["fp"],
+        }
+        for k, v in sens_spec.items()
+    ]
+    st.markdown("**Per-Class Sensitivity & Specificity**")
+    st.dataframe(pd.DataFrame(ss_rows), use_container_width=True, hide_index=True)
+
 # ── U-Net Segmentation Evaluation ────────────────────────────
 render_section_break("U-NET SEGMENTATION EVALUATION (REAL CSV ARTIFACT)")
 try:

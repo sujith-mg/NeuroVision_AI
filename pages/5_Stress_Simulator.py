@@ -60,10 +60,12 @@ with c2:
     default_map = {
         "gaussian_noise": (0.0, 40.0, 15.0, 1.0),
         "gaussian_blur": (1.0, 11.0, 5.0, 2.0),
+        "motion_blur": (1.0, 15.0, 5.0, 2.0),
         "brightness": (-60.0, 60.0, 25.0, 5.0),
         "contrast": (0.5, 1.6, 1.25, 0.05),
         "rotation": (-20.0, 20.0, 10.0, 1.0),
         "jpeg_degradation": (10.0, 95.0, 35.0, 5.0),
+        "resolution_degradation": (0.2, 1.0, 0.5, 0.05),
     }
     lo, hi, val, step = default_map[transform]
     intensity = st.slider("Intensity / Parameter", lo, hi, val, step)

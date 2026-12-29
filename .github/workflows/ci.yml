@@ -1,0 +1,35 @@
+name: NeuroVision AI CI
+
+on:
+  push:
+    branches: [main, v2-dev]
+  pull_request:
+    branches: [main, v2-dev]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install torch torchvision --index-url https://download.pytorch.org/whl/cpu
+          pip install -r requirements.txt bandit pip-audit
+
+      - name: Run import smoke check
+        run: |
+          python -c "import src.self_audit, src.evaluation, src.mlops, src.reporting, src.ui_components; print('IMPORTS_OK')"
+
+      - name: Run pytest (no model retraining)
+        run: pytest src/tests/ -q
+
+      - name: Run Bandit security scan
+        run: bandit -r app.py src pages evaluate_classifier.py -f txt -ll

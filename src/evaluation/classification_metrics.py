@@ -219,3 +219,41 @@ def compute_risk_coverage_curve(
         res["threshold"] = tf
         rows.append(res)
     return rows
+
+
+def compute_class_sensitivity_specificity(
+    y_true: Sequence[int],
+    y_pred: Sequence[int],
+    class_names: Optional[Sequence[str]] = None,
+) -> dict:
+    """
+    Compute per-class one-vs-rest sensitivity (recall) and specificity (TNR)
+    from actual ground-truth and predicted labels.
+    """
+    yt, yp = _validate_labels(y_true, y_pred)
+    if class_names is not None:
+        labels = list(range(len(class_names)))
+        names = [str(n) for n in class_names]
+    else:
+        labels = sorted(set(yt.tolist()) | set(yp.tolist()))
+        names = [str(i) for i in labels]
+
+    cm = confusion_matrix(yt, yp, labels=labels)
+    total = int(cm.sum())
+    result: dict[str, dict] = {}
+    for i, name in enumerate(names):
+        tp = int(cm[i, i])
+        fn = int(cm[i, :].sum() - tp)
+        fp = int(cm[:, i].sum() - tp)
+        tn = int(total - tp - fn - fp)
+        sens = float(tp / (tp + fn)) if (tp + fn) > 0 else 0.0
+        spec = float(tn / (tn + fp)) if (tn + fp) > 0 else 0.0
+        result[name] = {
+            "tp": tp,
+            "fn": fn,
+            "fp": fp,
+            "tn": tn,
+            "sensitivity": sens,
+            "specificity": spec,
+        }
+    return result

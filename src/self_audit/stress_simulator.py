@@ -32,10 +32,12 @@ from PIL import Image
 SUPPORTED_TRANSFORMATIONS: tuple[str, ...] = (
     "gaussian_noise",
     "gaussian_blur",
+    "motion_blur",
     "brightness",
     "contrast",
     "rotation",
     "jpeg_degradation",
+    "resolution_degradation",
 )
 
 # Default intensity presets (research defaults — not clinical standards)
@@ -43,26 +45,32 @@ STRESS_PRESETS: dict[str, dict[str, list[float]]] = {
     "mild": {
         "gaussian_noise": [5.0, 10.0],
         "gaussian_blur": [3.0],
+        "motion_blur": [3.0],
         "brightness": [-15.0, 15.0],
         "contrast": [0.9, 1.1],
         "rotation": [-5.0, 5.0],
         "jpeg_degradation": [75.0],
+        "resolution_degradation": [0.75],
     },
     "moderate": {
         "gaussian_noise": [10.0, 20.0],
         "gaussian_blur": [3.0, 5.0],
+        "motion_blur": [5.0, 7.0],
         "brightness": [-30.0, 30.0],
         "contrast": [0.75, 1.25],
         "rotation": [-10.0, 10.0],
         "jpeg_degradation": [50.0, 30.0],
+        "resolution_degradation": [0.5],
     },
     "severe": {
         "gaussian_noise": [20.0, 35.0],
         "gaussian_blur": [5.0, 7.0],
+        "motion_blur": [9.0, 13.0],
         "brightness": [-50.0, 50.0],
         "contrast": [0.6, 1.4],
         "rotation": [-15.0, 15.0],
         "jpeg_degradation": [25.0, 15.0],
+        "resolution_degradation": [0.3],
     },
 }
 
@@ -126,12 +134,14 @@ def _validate_intensity(transformation: str, intensity: float) -> float:
 
     if transformation == "gaussian_noise" and val < 0:
         raise ValueError("gaussian_noise intensity (sigma) must be >= 0.")
-    if transformation == "gaussian_blur" and val < 1:
-        raise ValueError("gaussian_blur intensity (kernel size) must be >= 1.")
+    if transformation in ("gaussian_blur", "motion_blur") and val < 1:
+        raise ValueError(f"{transformation} intensity (kernel size) must be >= 1.")
     if transformation == "contrast" and val <= 0:
         raise ValueError("contrast factor must be > 0.")
     if transformation == "jpeg_degradation" and not (1 <= val <= 100):
         raise ValueError("jpeg_degradation quality must be in [1, 100].")
+    if transformation == "resolution_degradation" and not (0.1 <= val <= 1.0):
+        raise ValueError("resolution_degradation scale must be in [0.1, 1.0].")
 
     return val
 
@@ -184,6 +194,26 @@ def apply_perturbation(
         if k % 2 == 0:
             k += 1
         out = src.copy() if k == 1 else cv2.GaussianBlur(src, (k, k), 0)
+
+    elif transformation == "motion_blur":
+        k = int(round(val))
+        if k < 1:
+            k = 1
+        if k % 2 == 0:
+            k += 1
+        if k == 1:
+            out = src.copy()
+        else:
+            kernel = np.zeros((k, k), dtype=np.float32)
+            kernel[k // 2, :] = 1.0 / float(k)
+            out = cv2.filter2D(src, -1, kernel)
+
+    elif transformation == "resolution_degradation":
+        h, w = src.shape[:2]
+        small_w = max(8, int(round(w * val)))
+        small_h = max(8, int(round(h * val)))
+        down = cv2.resize(src, (small_w, small_h), interpolation=cv2.INTER_AREA)
+        out = cv2.resize(down, (w, h), interpolation=cv2.INTER_LINEAR)
 
     elif transformation == "brightness":
         out = np.clip(src.astype(np.float32) + val, 0.0, 255.0).astype(np.uint8)
