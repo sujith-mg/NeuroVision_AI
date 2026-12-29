@@ -9,12 +9,35 @@ from __future__ import annotations
 
 from pathlib import Path
 from typing import Optional
+import json
 
 import pandas as pd
 
 
 PROJECT_ROOT = Path(__file__).parent.parent.parent
 DEFAULT_UNET_METRICS_CSV = PROJECT_ROOT / "project_results" / "unet_test_metrics.csv"
+DEFAULT_CLF_PREDICTIONS_CSV = PROJECT_ROOT / "project_results" / "classifier_test_predictions.csv"
+DEFAULT_CLF_SUMMARY_JSON = PROJECT_ROOT / "project_results" / "classifier_eval_summary.json"
+
+
+def load_classifier_predictions_csv(csv_path: Optional[Path] = None) -> Optional[pd.DataFrame]:
+    """Load real EfficientNet-B0 per-sample test predictions CSV, returning None if absent."""
+    path = Path(csv_path) if csv_path else DEFAULT_CLF_PREDICTIONS_CSV
+    if not path.exists():
+        return None
+    df = pd.read_csv(path)
+    required = {"image", "true_class", "pred_class", "correct", "confidence"}
+    if not required.issubset(df.columns):
+        raise ValueError(f"Classifier CSV missing columns: {sorted(required - set(df.columns))}")
+    return df
+
+
+def load_classifier_eval_summary(json_path: Optional[Path] = None) -> Optional[dict]:
+    """Load real EfficientNet-B0 evaluation summary JSON, returning None if absent."""
+    path = Path(json_path) if json_path else DEFAULT_CLF_SUMMARY_JSON
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def load_unet_metrics_csv(csv_path: Optional[Path] = None) -> Optional[pd.DataFrame]:

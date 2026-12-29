@@ -1,5 +1,5 @@
 """
-app.py — NeuroVision AI 2.0 Mission Control Home
+app.py — NeuroVision AI 2.1 Mission Control Home
 Entry point for the Streamlit multi-page application.
 """
 
@@ -24,7 +24,7 @@ from src.ui_components import (
 from src.utils import classifier_model_status, segmenter_model_status
 
 # ── Page Init ────────────────────────────────────────────────
-init_page("NeuroVision AI 2.0", "", "Home")
+init_page("NeuroVision AI 2.1", "", "Home")
 
 # ── Hero Summary ─────────────────────────────────────────────
 st.markdown(

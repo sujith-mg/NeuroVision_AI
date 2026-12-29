@@ -22,8 +22,7 @@ init_page("About — NeuroVision AI", "", "About")
 
 render_page_header(
     "About NeuroVision AI",
-    "Academic research prototype for AI-assisted brain tumor detection, 2D segmentation & explainability",
-    "B.E. Mini-Project 2024–25",
+    "Academic research prototype for AI-assisted brain tumor detection, 2D segmentation & explainability · B.E. Mini-Project 2024–25",
 )
 
 # ── Academic Affiliation ──────────────────────────────────────
@@ -93,7 +92,7 @@ st.markdown("""
         <li><b>Pixel-Level Tumor Delineation:</b> Develop a 2D U-Net encoder-decoder architecture with skip connections for precise spatial localization on the BRISC benchmark dataset.</li>
         <li><b>Interpretable Visual Explanations:</b> Utilize Grad-CAM (Gradient-weighted Class Activation Mapping) targeting the final MBConv convolutional layer to produce intuitive attention heatmaps.</li>
         <li><b>Transparent Scientific Evaluation:</b> Eliminate synthetic or simulated results; explicitly indicate when models require training and enforce strict train/test data separation.</li>
-        <li><b>Interactive Medical Dashboard:</b> Provide an accessible, responsive, dark-mode radiological research environment built on Streamlit and PyTorch.</li>
+        <li><b>Interactive Medical Dashboard:</b> Provide an accessible, responsive, light-mode medical research interface built on Streamlit and PyTorch.</li>
     </ul>
 </div>
 """, unsafe_allow_html=True)

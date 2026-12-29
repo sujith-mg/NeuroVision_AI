@@ -105,7 +105,7 @@ def _render_sidebar(active_page: str = ""):
                 <span class="nv-sidebar-wordmark-name">NEUROVISION</span><span class="nv-sidebar-wordmark-ai">AI</span>
             </div>
             <div class="nv-sidebar-wordmark-sub">Intelligent Brain Imaging. Explainable AI.</div>
-            <span class="nv-version-tag">NeuroVision AI 2.0</span>
+            <span class="nv-version-tag">NeuroVision AI 2.1</span>
         </div>
         ''', unsafe_allow_html=True)
 
@@ -203,6 +203,9 @@ def render_metric_card(label: str, value: str, subtext: str = "", color: str = "
     """Render a compact metric card with label, value, and optional subtext."""
     # SEC-02: escape text values; color is a CSS token (var(--x) or #hex), not user input
     _label   = html.escape(str(label))
+    # Preserve lowercase Greek rho (ρ) inside uppercase metric labels
+    if "ρ" in _label:
+        _label = _label.replace("ρ", '<span style="text-transform:none;">ρ</span>')
     _value   = html.escape(str(value))
     _subtext = html.escape(str(subtext)) if subtext else ""
     color_style = f'color:{color};' if color else ''
