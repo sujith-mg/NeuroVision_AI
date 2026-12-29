@@ -1,0 +1,152 @@
+{
+  "model": "EfficientNet-B0 Classifier",
+  "version": "v1.0",
+  "checkpoint_sha256": "c1f5425e8f9004d6cbd41531d941ab23d47ef3a9bb88bc2c40e9df573d1cfeed",
+  "dataset": "dataset/Testing (400 per class)",
+  "num_samples": 1600,
+  "accuracy": 0.963125,
+  "macro_precision": 0.9641673826120457,
+  "macro_recall": 0.963125,
+  "macro_f1": 0.9628934766000982,
+  "confusion_matrix": [
+    [
+      386,
+      2,
+      0,
+      12
+    ],
+    [
+      18,
+      362,
+      11,
+      9
+    ],
+    [
+      5,
+      0,
+      393,
+      2
+    ],
+    [
+      0,
+      0,
+      0,
+      400
+    ]
+  ],
+  "labels": [
+    "Glioma",
+    "Meningioma",
+    "Pituitary Tumor",
+    "Healthy Brain"
+  ],
+  "per_class": {
+    "Glioma": {
+      "precision": 0.9437652811735942,
+      "recall": 0.965,
+      "f1": 0.9542645241038319,
+      "support": 400
+    },
+    "Meningioma": {
+      "precision": 0.9945054945054945,
+      "recall": 0.905,
+      "f1": 0.9476439790575916,
+      "support": 400
+    },
+    "Pituitary Tumor": {
+      "precision": 0.9727722772277227,
+      "recall": 0.9825,
+      "f1": 0.9776119402985075,
+      "support": 400
+    },
+    "Healthy Brain": {
+      "precision": 0.9456264775413712,
+      "recall": 1.0,
+      "f1": 0.9720534629404617,
+      "support": 400
+    }
+  },
+  "ece_10_bins": 0.0870575113222003,
+  "brier_score": 0.06684469800329451,
+  "risk_coverage_curve": [
+    {
+      "n_total": 1600,
+      "n_accepted": 1561,
+      "n_abstained": 39,
+      "n_errors_in_accepted": 43,
+      "coverage": 0.975625,
+      "abstained_rate": 0.024375,
+      "selective_risk": 0.02754644458680333,
+      "selective_accuracy": 0.9724535554131967,
+      "coverage_definition": "n_accepted / n_total",
+      "selective_risk_definition": "n_errors_in_accepted / n_accepted (None when n_accepted == 0)",
+      "threshold": 0.5
+    },
+    {
+      "n_total": 1600,
+      "n_accepted": 1525,
+      "n_abstained": 75,
+      "n_errors_in_accepted": 26,
+      "coverage": 0.953125,
+      "abstained_rate": 0.046875,
+      "selective_risk": 0.017049180327868854,
+      "selective_accuracy": 0.9829508196721312,
+      "coverage_definition": "n_accepted / n_total",
+      "selective_risk_definition": "n_errors_in_accepted / n_accepted (None when n_accepted == 0)",
+      "threshold": 0.6
+    },
+    {
+      "n_total": 1600,
+      "n_accepted": 1464,
+      "n_abstained": 136,
+      "n_errors_in_accepted": 17,
+      "coverage": 0.915,
+      "abstained_rate": 0.085,
+      "selective_risk": 0.011612021857923498,
+      "selective_accuracy": 0.9883879781420765,
+      "coverage_definition": "n_accepted / n_total",
+      "selective_risk_definition": "n_errors_in_accepted / n_accepted (None when n_accepted == 0)",
+      "threshold": 0.7
+    },
+    {
+      "n_total": 1600,
+      "n_accepted": 1360,
+      "n_abstained": 240,
+      "n_errors_in_accepted": 8,
+      "coverage": 0.85,
+      "abstained_rate": 0.15,
+      "selective_risk": 0.0058823529411764705,
+      "selective_accuracy": 0.9941176470588236,
+      "coverage_definition": "n_accepted / n_total",
+      "selective_risk_definition": "n_errors_in_accepted / n_accepted (None when n_accepted == 0)",
+      "threshold": 0.8
+    },
+    {
+      "n_total": 1600,
+      "n_accepted": 1016,
+      "n_abstained": 584,
+      "n_errors_in_accepted": 3,
+      "coverage": 0.635,
+      "abstained_rate": 0.365,
+      "selective_risk": 0.002952755905511811,
+      "selective_accuracy": 0.9970472440944882,
+      "coverage_definition": "n_accepted / n_total",
+      "selective_risk_definition": "n_errors_in_accepted / n_accepted (None when n_accepted == 0)",
+      "threshold": 0.9
+    },
+    {
+      "n_total": 1600,
+      "n_accepted": 243,
+      "n_abstained": 1357,
+      "n_errors_in_accepted": 0,
+      "coverage": 0.151875,
+      "abstained_rate": 0.848125,
+      "selective_risk": 0.0,
+      "selective_accuracy": 1.0,
+      "coverage_definition": "n_accepted / n_total",
+      "selective_risk_definition": "n_errors_in_accepted / n_accepted (None when n_accepted == 0)",
+      "threshold": 0.95
+    }
+  ],
+  "note": "Raw uncalibrated softmax evaluation on held-out test set. Never fit temperature scaling on this split."
+}

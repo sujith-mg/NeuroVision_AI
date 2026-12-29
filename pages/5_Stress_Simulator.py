@@ -11,6 +11,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 import numpy as np
+import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 from PIL import Image
@@ -19,8 +20,10 @@ from src.models.classifier import BrainTumorClassifier
 from src.models.segmenter import BrainTumorSegmenter
 from src.preprocessing import preprocess_mri
 from src.self_audit.stress_simulator import (
+    STRESS_PRESETS,
     SUPPORTED_TRANSFORMATIONS,
     apply_perturbation,
+    generate_stress_suite,
     summarize_classification_stability,
     summarize_segmentation_stability,
 )
@@ -146,6 +149,63 @@ if st.button("Evaluate Robustness on Perturbed MRI", type="primary", use_contain
             st.image((base_mask > 0).astype(np.uint8) * 255, caption="Original Mask", use_container_width=True)
         with sm2:
             st.image((pert_mask > 0).astype(np.uint8) * 255, caption="Perturbed Mask", use_container_width=True)
+
+render_section_break("FULL PRESET STRESS SUITE (MULTI-LEVEL)")
+p_col1, p_col2 = st.columns([1.2, 1])
+with p_col1:
+    preset_name = st.selectbox("Suite Preset", list(STRESS_PRESETS.keys()), index=0, key="stress_preset_sel")
+with p_col2:
+    suite_seed = int(st.number_input("Suite Seed", min_value=0, max_value=999999, value=42, step=1, key="stress_suite_seed"))
+
+if st.button("Run Full Preset Stress Suite", use_container_width=True):
+    if not clf_status["exists"]:
+        st.warning("Classifier weights missing.")
+        st.stop()
+    with st.spinner(f"Running '{preset_name}' stress suite across all 6 transformations…"):
+        suite = generate_stress_suite(study["display_image"], preset=preset_name, seed=suite_seed)
+        clf = BrainTumorClassifier()
+        base_clf = clf.predict(study["classifier_tensor"])
+        seg = BrainTumorSegmenter() if seg_status["exists"] else None
+        base_mask = seg.segment(study["segmenter_tensor"]) if seg else None
+
+        pert_clfs = []
+        pert_masks = []
+        rows = []
+        for item in suite:
+            pp = preprocess_mri(Image.fromarray(item.image), apply_clahe_enhancement=True)
+            pc = clf.predict(pp.classifier_tensor)
+            pert_clfs.append(pc)
+            sd_val = None
+            si_val = None
+            if seg is not None and base_mask is not None:
+                pm = seg.segment(pp.segmenter_tensor)
+                pert_masks.append(pm)
+                ss = summarize_segmentation_stability(base_mask, [pm])
+                sd_val = ss["mean_stability_dice"]
+                si_val = ss["mean_stability_iou"]
+            rows.append({
+                "Transformation": item.transformation,
+                "Intensity": item.intensity,
+                "Seed": item.seed,
+                "Predicted Class": pc["class"],
+                "Confidence (%)": round(pc["confidence"] * 100, 2),
+                "Flip": pc["class"] != base_clf["class"],
+                "Seg Stability Dice": round(sd_val, 4) if sd_val is not None else None,
+                "Seg Stability IoU": round(si_val, 4) if si_val is not None else None,
+            })
+
+        c_sum = summarize_classification_stability(base_clf, pert_clfs)
+        st.caption("Stability measures consistency against the baseline prediction — NOT ground-truth accuracy.")
+        k1, k2, k3, k4 = st.columns(4)
+        with k1:
+            render_metric_card("Agreement Rate", f"{c_sum['agreement_rate']*100:.1f}%", f"{c_sum['num_tests']} tests")
+        with k2:
+            render_metric_card("Flip Rate", f"{c_sum['flip_rate']*100:.1f}%", f"{c_sum['flips']} flips")
+        with k3:
+            render_metric_card("Mean Conf Drop", f"{c_sum['mean_confidence_drop']*100:+.2f} pp", "orig - pert")
+        with k4:
+            render_metric_card("Max Conf Drop", f"{c_sum['max_confidence_drop']*100:+.2f} pp", "worst case")
+        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
 
 st.divider()
 render_medical_disclaimer()

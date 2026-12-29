@@ -1,6 +1,6 @@
 """
 pages/8_Failure_Analysis.py
-NeuroVision AI 2.0 — AI Failure Analysis Lab (real artifacts only).
+NeuroVision AI 2.0 — AI Failure Analysis Lab (real evaluation artifacts only).
 """
 
 import sys
@@ -10,12 +10,16 @@ PROJECT_ROOT = Path(__file__).parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
 import streamlit as st
 
 from src.self_audit.failure_analyzer import (
     DEFAULT_UNET_METRICS_CSV,
     categorize_segmentation_failures,
+    load_classifier_eval_summary,
+    load_classifier_predictions_csv,
     load_unet_metrics_csv,
 )
 from src.ui_components import (
@@ -26,13 +30,107 @@ from src.ui_components import (
     render_section_break,
 )
 
-init_page("Failure Analysis Lab — NeuroVision AI 2.0", "", "Failure Analysis Lab")
+init_page("Failure Analysis Lab — NeuroVision AI 2.0", "", "Failure Analysis")
 
 render_page_header(
     "AI Failure Analysis Lab",
-    "Explore actual evaluation artifacts and failure categories. Missing metrics are explicitly marked unavailable — never fabricated.",
+    "Explore actual held-out evaluation artifacts and failure categories. Missing metrics are never fabricated.",
 )
 
+# ── EfficientNet-B0 Classification Evaluation ────────────────
+render_section_break("EFFICIENTNET-B0 CLASSIFICATION EVALUATION (REAL ARTIFACTS)")
+clf_summary = load_classifier_eval_summary()
+clf_df = load_classifier_predictions_csv()
+
+if clf_summary is None or clf_df is None:
+    st.info(
+        "Per-sample classifier predictions are not yet generated. Run "
+        "`python evaluate_classifier.py` to generate real confusion matrix, P/R/F1, ECE, and Brier artifacts."
+    )
+else:
+    cm1, cm2, cm3, cm4 = st.columns(4)
+    with cm1:
+        render_metric_card("Evaluated Scans", f"{clf_summary['num_samples']:,}", clf_summary.get("dataset", "Held-out"))
+    with cm2:
+        render_metric_card("Accuracy", f"{clf_summary['accuracy']*100:.2f}%", f"Macro F1: {clf_summary['macro_f1']:.4f}")
+    with cm3:
+        render_metric_card("ECE (10 bins)", f"{clf_summary['ece_10_bins']:.4f}", "Raw uncalibrated")
+    with cm4:
+        render_metric_card("Brier Score", f"{clf_summary['brier_score']:.4f}", "Lower is better")
+
+    labels = clf_summary["labels"]
+    z = clf_summary["confusion_matrix"]
+    fig_cm = go.Figure(
+        data=go.Heatmap(
+            z=z,
+            x=labels,
+            y=labels,
+            text=z,
+            texttemplate="%{text}",
+            colorscale=[[0, "#F1F6F5"], [1, "#087F8C"]],
+        )
+    )
+    fig_cm.update_layout(
+        title="Actual Confusion Matrix (True vs. Predicted)",
+        xaxis_title="Predicted Class",
+        yaxis_title="True Class",
+        yaxis_autorange="reversed",
+        paper_bgcolor="rgba(0,0,0,0)",
+        plot_bgcolor="rgba(0,0,0,0)",
+        font=dict(color="#172B3A"),
+        height=380,
+    )
+    col_cm, col_pc = st.columns([1.1, 1])
+    with col_cm:
+        st.plotly_chart(fig_cm, use_container_width=True)
+    with col_pc:
+        pc_rows = [
+            {
+                "Class": k,
+                "Precision": round(v["precision"], 4),
+                "Recall": round(v["recall"], 4),
+                "F1": round(v["f1"], 4),
+                "Support": v["support"],
+            }
+            for k, v in clf_summary["per_class"].items()
+        ]
+        st.markdown("**Per-Class Metrics**")
+        st.dataframe(pd.DataFrame(pc_rows), use_container_width=True, hide_index=True)
+
+        rc = pd.DataFrame(clf_summary.get("risk_coverage_curve", []))
+        if not rc.empty:
+            fig_rc = px.line(
+                rc.dropna(subset=["selective_risk"]),
+                x="coverage",
+                y="selective_risk",
+                markers=True,
+                title="Selective Risk vs. Coverage",
+                color_discrete_sequence=["#087F8C"],
+            )
+            fig_rc.update_layout(
+                paper_bgcolor="rgba(0,0,0,0)",
+                plot_bgcolor="rgba(0,0,0,0)",
+                font=dict(color="#172B3A"),
+                height=240,
+            )
+            st.plotly_chart(fig_rc, use_container_width=True)
+
+    misclassified = clf_df[~clf_df["correct"]].sort_values("confidence", ascending=False)
+    st.markdown(f"**Misclassified Cases ({len(misclassified)} of {len(clf_df)})**")
+    cls_filter = st.selectbox("Filter by True Class", ["All"] + labels, index=0)
+    shown = misclassified if cls_filter == "All" else misclassified[misclassified["true_class"] == cls_filter]
+    st.dataframe(
+        shown[["image", "true_class", "pred_class", "confidence"]].reset_index(drop=True),
+        use_container_width=True,
+    )
+    st.download_button(
+        "Download Classifier Predictions CSV",
+        data=clf_df.to_csv(index=False),
+        file_name="classifier_test_predictions.csv",
+        mime="text/csv",
+    )
+
+# ── U-Net Segmentation Evaluation ────────────────────────────
 render_section_break("U-NET SEGMENTATION EVALUATION (REAL CSV ARTIFACT)")
 try:
     df = load_unet_metrics_csv()
@@ -79,13 +177,6 @@ else:
         file_name="unet_test_metrics_export.csv",
         mime="text/csv",
     )
-
-render_section_break("EFFICIENTNET-B0 CLASSIFICATION FAILURE ARTIFACTS")
-st.info(
-    "Per-sample classifier prediction CSV / confusion matrix artifact is **not yet stored** in `project_results/`. "
-    "Recorded aggregate metrics (`96.31%` overall across 1,600 held-out test images) are shown on the Model Info page. "
-    "This lab intentionally does **not** fabricate a confusion matrix or per-class precision/recall/F1 table."
-)
 
 st.divider()
 render_medical_disclaimer()
