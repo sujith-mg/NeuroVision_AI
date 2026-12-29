@@ -37,13 +37,25 @@ _FONT_LINK = (
     '&display=swap" rel="stylesheet">'
 )
 
-# Page definitions for navigation
-PAGES = [
-    {"label": "Home",       "file": "app.py",                   "icon": "🏠"},
-    {"label": "Analysis",   "file": "pages/1_🔬_Analysis.py",   "icon": "🔬"},
-    {"label": "Model Info", "file": "pages/2_📊_Model_Info.py",  "icon": "📊"},
-    {"label": "About",      "file": "pages/3_ℹ️_About.py",      "icon": "ℹ️"},
+# Page definitions for navigation (grouped cleanly for sidebar)
+CORE_PAGES = [
+    {"label": "Home",          "file": "app.py",                   "icon": None},
+    {"label": "Analysis",      "file": "pages/1_🔬_Analysis.py",   "icon": None},
+    {"label": "Full Analysis", "file": "pages/10_Full_Analysis.py","icon": None},
+    {"label": "Model Info",    "file": "pages/2_📊_Model_Info.py", "icon": None},
+    {"label": "About",         "file": "pages/3_ℹ️_About.py",      "icon": None},
 ]
+
+AUDIT_PAGES = [
+    {"label": "Self-Audit Center",       "file": "pages/4_Self_Audit_Center.py",       "icon": None},
+    {"label": "Stress Simulator",        "file": "pages/5_Stress_Simulator.py",        "icon": None},
+    {"label": "Consistency Engine",      "file": "pages/6_Consistency_Engine.py",      "icon": None},
+    {"label": "Explanation Reliability", "file": "pages/7_Explanation_Reliability.py", "icon": None},
+    {"label": "Failure Analysis",        "file": "pages/8_Failure_Analysis.py",        "icon": None},
+    {"label": "MRI Comparison",          "file": "pages/9_MRI_Comparison.py",          "icon": None},
+]
+
+PAGES = CORE_PAGES + AUDIT_PAGES
 
 
 # ═════════════════════════════════════════════════════════════
@@ -84,24 +96,29 @@ def init_page(page_title: str, page_subtitle: str = "", active_page: str = ""):
 # ═════════════════════════════════════════════════════════════
 
 def _render_sidebar(active_page: str = ""):
-    """Render the unified sidebar with wordmark, navigation, status, and disclaimer."""
+    """Render the unified deep-navy sidebar with grouped navigation, status, and version."""
     with st.sidebar:
-        # Wordmark
+        # Wordmark + Version Badge
         st.markdown('''
         <div class="nv-sidebar-wordmark">
             <div>
                 <span class="nv-sidebar-wordmark-name">NEUROVISION</span><span class="nv-sidebar-wordmark-ai">AI</span>
             </div>
-            <div class="nv-sidebar-wordmark-sub">Brain MRI Research Platform</div>
+            <div class="nv-sidebar-wordmark-sub">Intelligent Brain Imaging. Explainable AI.</div>
+            <span class="nv-version-tag">NeuroVision AI 2.0</span>
         </div>
         ''', unsafe_allow_html=True)
 
         st.markdown('<hr class="nv-sidebar-rule">', unsafe_allow_html=True)
 
-        # Navigation
-        st.markdown('<div class="nv-sidebar-label">Navigation</div>', unsafe_allow_html=True)
-        for page in PAGES:
-            st.page_link(page["file"], label=page["label"], icon=page["icon"])
+        # Grouped navigation: core pages first, then the audit tools
+        st.markdown('<div class="nv-sidebar-label">Core Analysis</div>', unsafe_allow_html=True)
+        for page in CORE_PAGES:
+            st.page_link(page["file"], label=page["label"])
+
+        st.markdown('<div class="nv-sidebar-label" style="margin-top:14px;">Self-Audit Tools</div>', unsafe_allow_html=True)
+        for page in AUDIT_PAGES:
+            st.page_link(page["file"], label=page["label"])
 
         st.markdown('<hr class="nv-sidebar-rule">', unsafe_allow_html=True)
 
@@ -256,6 +273,38 @@ def render_not_trained_panel(
         {dataset_html}
     </div>
     ''', unsafe_allow_html=True)
+
+
+def render_state_banner(kind: str, title: str, message: str):
+    """
+    Render a unified mission-control status banner for standard UI states.
+
+    Supported ``kind`` values:
+      no_scan, loading, success, low_confidence, unusual_input,
+      missing_weights, invalid_file, empty_mask.
+    """
+    color_map = {
+        "no_scan": "var(--c-primary)",
+        "loading": "var(--c-primary)",
+        "success": "var(--c-success)",
+        "low_confidence": "var(--c-warning)",
+        "unusual_input": "var(--c-danger)",
+        "missing_weights": "var(--c-warning)",
+        "invalid_file": "var(--c-danger)",
+        "empty_mask": "var(--c-warning)",
+    }
+    accent = color_map.get(kind, "var(--c-primary)")
+    _title = html.escape(str(title))
+    _msg = html.escape(str(message))
+    st.markdown(
+        f"""
+        <div class="nv-state-banner" style="border-left-color:{accent};">
+            <div class="nv-state-title" style="color:{accent};">{_title}</div>
+            <div class="nv-state-msg">{_msg}</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
 
 
 def render_medical_disclaimer():

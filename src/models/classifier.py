@@ -157,3 +157,56 @@ class BrainTumorClassifier:
     def get_probabilities(self, tensor: torch.Tensor) -> dict[str, float]:
         """Convenience: return only the probability dict."""
         return self.predict(tensor)["probabilities"]
+
+    def predict_with_logits(self, tensor: torch.Tensor) -> dict:
+        """
+        Additive V2 helper: run inference and return raw logits alongside probabilities.
+
+        Leaves ``predict()`` unchanged for v1.0 compatibility.
+        """
+        if not self._loaded:
+            success = self.load_model()
+            if not success:
+                raise RuntimeError(
+                    "Classifier model is not trained. "
+                    "Train the model first: py -3 train_classifier.py"
+                )
+
+        tensor = tensor.to(self.device)
+        with torch.no_grad():
+            logits = self._model(tensor)          # [1, 4]
+            probs = F.softmax(logits, dim=1)[0]   # [4]
+
+        logits_list = [float(v) for v in logits[0].cpu().tolist()]
+        class_idx = int(probs.argmax().item())
+        confidence = float(probs[class_idx].item())
+        probabilities = {cls: float(probs[i].item()) for i, cls in enumerate(self.classes)}
+
+        return {
+            "class":         self.classes[class_idx],
+            "class_index":   class_idx,
+            "confidence":    confidence,
+            "probabilities": probabilities,
+            "logits":        logits_list,
+        }
+
+    def extract_features(self, tensor: torch.Tensor) -> torch.Tensor:
+        """
+        Additive V2 helper: extract penultimate pooled EfficientNet-B0 feature vector.
+
+        Returns tensor of shape [1, 1280] on CPU (detached, float32).
+        """
+        if not self._loaded:
+            success = self.load_model()
+            if not success:
+                raise RuntimeError(
+                    "Classifier model is not trained. "
+                    "Train the model first: py -3 train_classifier.py"
+                )
+
+        tensor = tensor.to(self.device)
+        with torch.no_grad():
+            feats = self._model.features(tensor)
+            pooled = self._model.avgpool(feats)
+            flattened = torch.flatten(pooled, 1)
+        return flattened.detach().cpu()

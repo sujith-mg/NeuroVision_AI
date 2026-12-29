@@ -22,6 +22,15 @@ enableCORS = false
 showErrorDetails = false
 # Disable toolbar in deployed environments
 toolbarMode = "minimal"
+# Hide Streamlit's default sidebar nav to avoid duplicating custom navigation
+showSidebarNavigation = false
+
+[theme]
+base = "light"
+primaryColor = "#087F8C"
+backgroundColor = "#F7FAF9"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#172B3A"
 
 [runner]
 # Raise exceptions inside coroutines rather than silently swallowing them
